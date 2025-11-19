@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>VTV Catalogue</title>
+  <style>
+    :root{
+      --bg:#0b0c10; --card:#0f1720; --accent:#ff6b6b; --glass: rgba(255,255,255,0.04);
+      --max-width:1200px;
+      --radius:12px;
+      --transition:300ms cubic-bezier(.2,.9,.2,1);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background:linear-gradient(180deg,#f58216 0%, #071025 60%); color:#e6eef8; -webkit-font-smoothing:antialiased;
+    }
+
+    /* NAV */
+    header{position:fixed;left:0;right:0;top:0;z-index:40;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(12px);background:rgba(2,2,4,0.7)}
+    .nav{display:flex;gap:18px;align-items:center}
+    .brand{font-weight:700;letter-spacing:0.6px}
+    nav a{color:rgba(230,238,248,.8);text-decoration:none;font-size:14px}
+    .searchbar{min-width:280px;background:var(--glass);padding:8px 12px;border-radius:999px;display:flex;align-items:center;gap:8px}
+    .searchbar input{background:transparent;border:0;outline:none;color:inherit;font-size:14px;flex:1}
+
+    main{padding-top:96px;max-width:var(--max-width);margin:0 auto}
+
+    /* HERO SLIDESHOW */
+    .hero{height:70vh;min-height:380px;border-radius:16px;overflow:hidden;position:relative;margin:20px}
+    .hero-slide{position:absolute;inset:0;opacity:0;transition:opacity 1s ease-in-out}
+    .hero-slide.active{opacity:1}
+    .hero-slide::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0.3) 0%,rgba(0,0,0,0.7) 100%);z-index:1}
+    .hero-slide img{width:100%;height:100%;object-fit:cover;display:block}
+    .hero-content{position:absolute;bottom:48px;left:48px;right:48px;z-index:2;max-width:720px}
+    .hero h1{margin:0;font-size:44px;line-height:1.1;text-shadow:0 2px 12px rgba(0,0,0,0.5)}
+    .hero p{margin:8px 0 0;color:rgba(230,238,248,.95);text-shadow:0 1px 8px rgba(0,0,0,0.4)}
+    .hero .cta{margin-top:18px;display:inline-block;padding:10px 16px;border-radius:10px;background:var(--accent);color:white;text-decoration:none;font-weight:600;box-shadow:0 4px 12px rgba(255,107,107,0.3)}
+    .hero-dots{position:absolute;bottom:24px;right:48px;z-index:3;display:flex;gap:8px}
+    .hero-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.4);cursor:pointer;transition:all 0.3s}
+    .hero-dot.active{background:white;width:24px;border-radius:4px}
+    .hero-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);padding:12px 16px;border-radius:8px;cursor:pointer;transition:all 0.3s;backdrop-filter:blur(8px);color:white;font-size:18px}
+    .hero-nav:hover{background:rgba(255,255,255,0.2)}
+    .hero-nav.prev{left:24px}
+    .hero-nav.next{right:24px}
+
+    /* GRID */
+    .catalog{
+      margin:28px 20px 80px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px
+    }
+    .card{
+      background:linear-gradient(180deg,rgba(255,255,255,0.02), rgba(0,0,0,0.04));border-radius:10px;overflow:hidden;cursor:pointer;transform:translateY(0);transition:transform var(--transition),box-shadow var(--transition);
+      box-shadow: 0 6px 18px rgba(1,5,10,.45);
+      display:flex;flex-direction:column;min-height:320px;position:relative
+    }
+    .card img{width:100%;height:320px;object-fit:cover;display:block}
+    .card .meta{padding:12px}
+    .card h3{margin:0;font-size:16px}
+    .card p{margin:6px 0 0;color:rgba(230,238,248,.7);font-size:13px}
+    .card:hover{transform:translateY(-8px) scale(1.01);box-shadow:0 18px 40px rgba(2,8,20,.6)}
+
+    /* fade-in animation */
+    .hidden{opacity:0;transform:translateY(18px);transition:opacity 520ms ease, transform 520ms ease}
+    .visible{opacity:1;transform:none}
+
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:linear-gradient(180deg,rgba(3,6,10,.6),rgba(3,6,10,.86));display:flex;align-items:center;justify-content:center;z-index:60;padding:28px;opacity:0;pointer-events:none;transition:opacity 220ms ease}
+    .modal-backdrop.open{opacity:1;pointer-events:auto}
+    .modal{background:linear-gradient(180deg,#071225, #08101a);border-radius:12px;max-width:980px;width:100%;display:grid;grid-template-columns:380px 1fr;gap:18px;padding:18px;position:relative}
+    .modal img{width:100%;height:100%;object-fit:cover;border-radius:8px}
+    .modal .body{padding:6px 4px}
+    .modal .body p{line-height:1.5}
+    .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .tag{background:rgba(255,255,255,0.04);padding:6px 10px;border-radius:999px;font-size:13px}
+    .close-btn{position:absolute;right:14px;top:12px;background:transparent;border:1px solid rgba(255,255,255,0.06);padding:6px 8px;border-radius:8px;color:inherit;cursor:pointer;z-index:10}
+
+    footer{padding:36px 24px;text-align:center;color:rgba(230,238,248,.6)}
+
+    /* responsive */
+    @media (max-width:880px){
+      .modal{grid-template-columns:1fr;}
+      .hero-content{bottom:28px;left:28px;right:28px}
+      .hero h1{font-size:28px}
+      .hero-nav{padding:8px 12px;font-size:16px}
+      .hero-nav.prev{left:12px}
+      .hero-nav.next{right:12px}
+      .hero-dots{right:28px;bottom:16px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="brand">VTV Catalogue</div>
+      <nav aria-label="Main nav">
+        <a href="#">Home</a>
+        <a href="#">Shows</a>
+        <a href="#">About</a>
+      </nav>
+    </div>
+
+    <div class="searchbar" role="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="search" placeholder="Search shows, tags..." aria-label="Search catalogue">
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <!-- Slideshow Images -->
+      <div class="hero-slide active">
+        <img src="images/khampha_vietnam.jpg" alt="Khám phá Việt Nam">
+      </div>
+      <div class="hero-slide">
+        <img src="images/s_vn.jpg" alt="S Việt Nam">
+      </div>
+      <div class="hero-slide">
+        <img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=1600&auto=format&fit=crop" alt="Slide 3">
+      </div>
+      <div class="hero-slide">
+        <img src="https://images.unsplash.com/photo-1485846234645-a62644f84728?q=80&w=1600&auto=format&fit=crop" alt="Slide 4">
+      </div>
+      
+      <!-- Hero Content (stays on top of all slides) -->
+      <div class="hero-content">
+        <h1 id="hero-title">Những chương trình hot nhất trên VTV</h1>
+        <p>Catalogue demo — giao diện tĩnh mô phỏng phong cách catalogue dạng poster, modal chi tiết, hiệu ứng mượt.</p>
+        <a class="cta" href="#grid">Browse catalogue</a>
+      </div>
+      
+      <!-- Navigation Arrows -->
+      <button class="hero-nav prev" aria-label="Previous slide">❮</button>
+      <button class="hero-nav next" aria-label="Next slide">❯</button>
+      
+      <!-- Dot Indicators -->
+      <div class="hero-dots">
+        <span class="hero-dot active" data-slide="0"></span>
+        <span class="hero-dot" data-slide="1"></span>
+        <span class="hero-dot" data-slide="2"></span>
+        <span class="hero-dot" data-slide="3"></span>
+      </div>
+    </section>
+
+    <section id="grid" class="catalog" aria-live="polite"></section>
+
+  </main>
+
+  <div class="modal-backdrop" id="modal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true">
+      <button class="close-btn" id="closeBtn" aria-label="Close">✕</button>
+      <div class="poster">
+        <img id="modalImg" src="" alt="Poster">
+      </div>
+      <div class="body">
+        <h2 id="modalTitle">Title</h2>
+        <p id="modalDesc">Description</p>
+        <div class="tags" id="modalTags"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>VTV Programs Catalogue — built with HTML/CSS/JS</footer>
+
+<script>
+// ---------- Load data from programs.json ----------
+let items = [];
+
+async function loadPrograms() {
+  try {
+    const response = await fetch('programs.json');
+    const programs = await response.json();
+    
+    items = programs.map((program, i) => ({
+      id: 'prog' + i,
+      title: program.name,
+      desc: program.summary || 'Chưa có mô tả cho chương trình này.',
+      img: program.image,
+      tags: program.category ? program.category.split(',').map(t => t.trim()) : []
+    }));
+    
+    renderItems(items);
+  } catch (error) {
+    console.error('Error loading programs:', error);
+  }
+}
+
+const grid = document.querySelector('.catalog');
+const searchInput = document.getElementById('search');
+const modal = document.getElementById('modal');
+const modalImg = document.getElementById('modalImg');
+const modalTitle = document.getElementById('modalTitle');
+const modalDesc = document.getElementById('modalDesc');
+const modalTags = document.getElementById('modalTags');
+const closeBtn = document.getElementById('closeBtn');
+
+function renderItems(chunk){
+  const frag = document.createDocumentFragment();
+  chunk.forEach(it => {
+    const card = document.createElement('article');
+    card.className = 'card hidden';
+    card.tabIndex = 0;
+    card.setAttribute('data-id', it.id);
+
+    const img = document.createElement('img');
+    img.src = it.img;
+    img.alt = it.title;
+    img.loading = 'lazy';
+
+    const meta = document.createElement('div'); meta.className='meta';
+    const h3 = document.createElement('h3'); h3.textContent = it.title;
+    const p = document.createElement('p'); p.textContent = it.tags.join(' • ');
+    meta.appendChild(h3); meta.appendChild(p);
+
+    card.appendChild(img); card.appendChild(meta);
+
+    card.addEventListener('click', ()=>openModal(it));
+    card.addEventListener('keydown', (e)=>{ if(e.key==='Enter') openModal(it) });
+
+    frag.appendChild(card);
+  })
+  grid.appendChild(frag);
+  observeCards();
+}
+
+// intersection observer for fade-in
+let io;
+function observeCards(){
+  if(!io){
+    io = new IntersectionObserver((entries)=>{
+      entries.forEach(en=>{
+        if(en.isIntersecting){ en.target.classList.add('visible'); en.target.classList.remove('hidden'); io.unobserve(en.target); }
+      })
+    },{threshold:0.12});
+  }
+  document.querySelectorAll('.card.hidden').forEach(c=>io.observe(c));
+}
+
+// modal logic
+function openModal(item){
+  modalImg.src = item.img;
+  modalTitle.textContent = item.title;
+  modalDesc.textContent = item.desc;
+  modalTags.innerHTML = '';
+  item.tags.forEach(t=>{
+    const el = document.createElement('span'); el.className='tag'; el.textContent = t; modalTags.appendChild(el);
+  })
+  modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(){ modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); document.body.style.overflow = ''; }
+closeBtn.addEventListener('click', closeModal);
+modal.addEventListener('click', (e)=>{ if(e.target===modal) closeModal() });
+document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeModal() });
+
+// search filter (basic)
+searchInput.addEventListener('input', (e)=>{
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('.card').forEach(card=>{
+    const title = card.querySelector('h3').textContent.toLowerCase();
+    const tags = card.querySelector('p').textContent.toLowerCase();
+    const match = !q || title.includes(q) || tags.includes(q);
+    card.style.display = match ? '' : 'none';
+  })
+});
+
+// Load programs on page load
+loadPrograms();
+
+// ---------- Hero Slideshow ----------
+let currentSlide = 0;
+const slides = document.querySelectorAll('.hero-slide');
+const dots = document.querySelectorAll('.hero-dot');
+const prevBtn = document.querySelector('.hero-nav.prev');
+const nextBtn = document.querySelector('.hero-nav.next');
+
+function showSlide(index) {
+  slides.forEach((slide, i) => {
+    slide.classList.toggle('active', i === index);
+  });
+  dots.forEach((dot, i) => {
+    dot.classList.toggle('active', i === index);
+  });
+  currentSlide = index;
+}
+
+function nextSlide() {
+  const next = (currentSlide + 1) % slides.length;
+  showSlide(next);
+}
+
+function prevSlide() {
+  const prev = (currentSlide - 1 + slides.length) % slides.length;
+  showSlide(prev);
+}
+
+// Auto-play slideshow every 5 seconds
+let autoplayInterval = setInterval(nextSlide, 5000);
+
+// Reset autoplay on manual interaction
+function resetAutoplay() {
+  clearInterval(autoplayInterval);
+  autoplayInterval = setInterval(nextSlide, 5000);
+}
+
+// Event listeners for navigation arrows
+nextBtn.addEventListener('click', () => {
+  nextSlide();
+  resetAutoplay();
+});
+
+prevBtn.addEventListener('click', () => {
+  prevSlide();
+  resetAutoplay();
+});
+
+// Event listeners for dot indicators
+dots.forEach((dot, index) => {
+  dot.addEventListener('click', () => {
+    showSlide(index);
+    resetAutoplay();
+  });
+});
+
+// Pause on hover
+document.querySelector('.hero').addEventListener('mouseenter', () => {
+  clearInterval(autoplayInterval);
+});
+
+// Resume on mouse leave
+document.querySelector('.hero').addEventListener('mouseleave', () => {
+  autoplayInterval = setInterval(nextSlide, 5000);
+});
+</script>
+</body>
+</html>
